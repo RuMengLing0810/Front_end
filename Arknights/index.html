@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>明日方舟 · 大地巡旅</title>
+<style>
+  :root{
+    --bg:#06080d;
+    --bg2:#0b0e16;
+    --ink:#e8e5db;
+    --muted:#8a8b94;
+    --amber:#f5b14c;
+    --amber-dim:rgba(245,177,76,.25);
+    --cyan:#6fd3ff;
+    --cyan-dim:rgba(111,211,255,.22);
+    --red:#ff6b5e;
+    --line:rgba(255,255,255,.07);
+    --card-bg:rgba(255,255,255,.024);
+    --card-border:rgba(255,255,255,.09);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Bahnschrift","Segoe UI",system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(1100px 700px at 75% -5%, #12182e 0%, var(--bg) 58%) fixed, var(--bg);
+    color:var(--ink);
+    line-height:1.78;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:rgba(245,177,76,.3);color:#fff}
+
+  /* ====== 背景层 ====== */
+  #particles{position:fixed;inset:0;z-index:0;pointer-events:none}
+  .grid-overlay{
+    position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.42;
+    background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:52px 52px;
+    mask-image:radial-gradient(ellipse at 50% 0%,#000 0%,transparent 68%);
+    -webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000 0%,transparent 68%);
+  }
+  .vignette{
+    position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,.58) 100%);
+  }
+  .scanline{
+    position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.04;
+    background:repeating-linear-gradient(0deg,#fff 0 1px,transparent 1px 3px);
+  }
+
+  /* ====== 进度条 ====== */
+  .scroll-progress{
+    position:fixed;top:0;left:0;height:2px;z-index:50;width:0%;
+    background:linear-gradient(90deg,var(--cyan),var(--amber));
+    box-shadow:0 0 14px var(--amber-dim);
+  }
+
+  /* ====== 顶部导航栏 ====== */
+  .site-head{
+    position:fixed;top:0;left:0;right:0;z-index:40;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:16px 30px;
+    backdrop-filter:blur(10px);
+    background:linear-gradient(180deg,rgba(6,8,13,.82),transparent);
+  }
+  .site-head .brand-area{display:flex;align-items:center;gap:10px}
+  .site-head .brand{width:32px;height:32px;object-fit:contain;filter:drop-shadow(0 0 6px rgba(245,177,76,.4))}
+  .site-head .brand-text{font-size:12px;letter-spacing:.46em;color:var(--ink);text-transform:uppercase;opacity:.88}
+  .nav-links{display:flex;gap:28px;list-style:none;font-size:11px;letter-spacing:.28em;text-transform:uppercase}
+  .nav-links a{color:var(--muted);text-decoration:none;transition:color .3s}
+  .nav-links a:hover{color:var(--amber)}
+
+  /* ====== Hero ====== */
+  .hero{
+    position:relative;z-index:2;
+    min-height:100vh;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;
+    padding:0 24px;
+  }
+  .emblem-wrap{position:relative;width:200px;height:200px;display:grid;place-items:center;margin-bottom:32px}
+  .emblem{
+    width:120px;height:120px;object-fit:contain;
+    filter:drop-shadow(0 0 20px rgba(245,177,76,.5));
+    animation:breathe 5.5s ease-in-out infinite;z-index:2;
+  }
+  .orbit{position:absolute;inset:0;border-radius:50%;border:1px solid transparent;pointer-events:none}
+  .orbit-a{
+    border-top-color:rgba(245,177,76,.52);animation:spin 8s linear infinite;
+  }
+  .orbit-b{
+    inset:18px;border-bottom-color:rgba(111,211,255,.48);animation:spin 12s linear infinite reverse;
+  }
+  .orbit-c{
+    inset:38px;border:1px dashed rgba(255,255,255,.12);animation:spin 24s linear infinite;
+  }
+  .orbit-dot{
+    position:absolute;top:-4px;left:50%;width:8px;height:8px;border-radius:50%;
+    background:var(--amber);box-shadow:0 0 14px var(--amber);transform:translateX(-50%);
+  }
+  .hero-title{
+    font-size:clamp(42px,7.5vw,76px);font-weight:600;letter-spacing:.18em;color:#fff;
+    text-shadow:0 0 34px rgba(245,177,76,.28);
+  }
+  .hero-title .ch{display:inline-block;opacity:0;transform:translateY(.48em);animation:chIn .85s cubic-bezier(.22,.8,.28,1) forwards}
+  .hero-sub{
+    margin-top:10px;font-size:15px;letter-spacing:.58em;color:var(--amber);
+    text-transform:uppercase;opacity:0;animation:fadeIn 1s ease .85s forwards;
+  }
+  .hero-tag{
+    margin-top:18px;font-size:clamp(16px,2.5vw,20px);color:var(--muted);letter-spacing:.2em;
+    opacity:0;animation:fadeIn 1s ease 1.25s forwards;
+  }
+  .hero-quote{
+    margin-top:24px;max-width:500px;font-size:13px;line-height:1.9;
+    color:rgba(255,255,255,.45);letter-spacing:.12em;font-style:italic;
+    opacity:0;animation:fadeIn 1s ease 1.7s forwards;
+  }
+  .scroll-hint{position:absolute;bottom:36px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;animation:fadeIn 1s ease 2s forwards}
+  .scroll-hint span{width:1px;height:48px;background:linear-gradient(180deg,var(--amber),transparent);overflow:hidden;position:relative}
+  .scroll-hint span::after{content:"";position:absolute;top:-50%;left:0;width:100%;height:50%;background:#fff;animation:drop 1.9s ease-in-out infinite}
+  .scroll-hint i{font-style:normal;font-size:10px;letter-spacing:.42em;color:var(--muted)}
+
+  /* ====== 导航小点 ====== */
+  .side-dots{
+    position:fixed;right:22px;top:50%;transform:translateY(-50%);z-index:44;
+    display:flex;flex-direction:column;gap:14px;
+  }
+  .side-dots a{
+    width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.18);
+    display:block;transition:background .3s,box-shadow .3s,transform .3s;
+  }
+  .side-dots a.active,.side-dots a:hover{background:var(--amber);box-shadow:0 0 10px var(--amber-dim);transform:scale(1.35)}
+
+  /* ====== 章节通用 ====== */
+  .chapter{
+    position:relative;z-index:2;padding:110px 24px;
+    text-align:center;
+  }
+  .chapter+.chapter{border-top:1px solid var(--line)}
+  .chapter-header{margin-bottom:60px}
+  .chapter-num{
+    display:block;font-size:13px;letter-spacing:.4em;color:var(--amber);margin-bottom:10px;text-transform:uppercase;
+  }
+  .chapter-header h2{font-size:clamp(28px,4.5vw,44px);letter-spacing:.12em;color:#fff}
+  .chapter-header h2 .en{display:block;margin-top:8px;font-size:13px;letter-spacing:.52em;color:var(--muted);font-weight:400}
+  .chapter-sub{
+    margin-top:14px;font-size:15px;color:var(--muted);max-width:600px;margin-left:auto;margin-right:auto;
+  }
+
+  /* ====== 双栏 lore ====== */
+  .lore{
+    display:grid;grid-template-columns:1.05fr 1fr;gap:60px;align-items:center;
+    max-width:1060px;margin:0 auto 40px;
+  }
+  .lore.flip{grid-template-columns:1fr 1.05fr}
+  .lore.flip .lore-visual{order:2}
+  .lore.flip .lore-text{order:1}
+  .lore-text{text-align:left}
+  .lore-text h3{
+    font-size:clamp(22px,3.5vw,34px);font-weight:600;letter-spacing:.08em;color:#fff;margin-bottom:16px;
+    padding-bottom:20px;border-bottom:2px solid rgba(255,255,255,.1);
+  }
+  .lore-text h3 .en{display:block;margin-top:6px;font-size:12px;letter-spacing:.42em;color:var(--muted);font-weight:400;text-transform:uppercase}
+  .lore-text p{color:#bfbec6;font-size:15px;line-height:1.95;max-width:44ch}
+  .lore-text .kw{color:var(--amber);font-weight:600}
+  .lore-visual{position:relative;display:grid;place-items:center;min-height:320px}
+  .glow-ring{
+    position:absolute;width:76%;aspect-ratio:1;border-radius:50%;
+    background:radial-gradient(circle,var(--g,rgba(111,211,255,.15)) 0%,transparent 60%);
+    filter:blur(6px);animation:pulse 5.5s ease-in-out infinite;
+  }
+
+  /* --- 星球 --- */
+  .planet{position:relative;width:220px;height:220px;border-radius:50%;z-index:2;
+    background:radial-gradient(circle at 35% 28%,#31405f 0%,#141b2d 48%,#05070c 84%);
+    box-shadow:inset -20px -20px 48px rgba(0,0,0,.86),inset 14px 14px 36px rgba(120,160,225,.14),0 0 74px rgba(90,160,255,.26);
+    animation:floaty 9s ease-in-out infinite;
+  }
+  .planet::before{content:"";position:absolute;inset:-18%;border-radius:50%;
+    border:1px solid rgba(140,190,255,.3);transform:rotateX(74deg);
+    box-shadow:0 0 0 1px rgba(140,190,255,.05),0 0 28px rgba(140,190,255,.1);
+  }
+  .moon{position:absolute;top:50%;left:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;z-index:3;
+    background:radial-gradient(circle at 34% 28%,#d8e7ff,#5672a6 72%);
+    box-shadow:0 0 18px rgba(150,200,255,.65);
+    animation:orbit 10s linear infinite;
+  }
+
+  /* --- 结晶 --- */
+  .crystal{position:relative;width:200px;height:200px;display:grid;place-items:center;z-index:2}
+  .crystal img{width:160px;height:160px;object-fit:contain;filter:drop-shadow(0 0 22px rgba(111,211,255,.5));animation:floaty 7s ease-in-out infinite}
+  .crystal.spread img{filter:drop-shadow(0 0 22px rgba(255,107,94,.55));animation:floaty 7s ease-in-out infinite}
+  .shard{position:absolute;width:14px;height:14px;background:linear-gradient(135deg,#fff,rgba(255,107,94,.9));border-radius:2px;transform:rotate(45deg);opacity:0;box-shadow:0 0 12px rgba(255,107,94,.8);animation:grow 4.2s ease-in-out infinite}
+  .shard:nth-child(1){top:22%;left:14%;animation-delay:0s}
+  .shard:nth-child(2){top:12%;left:36%;width:10px;height:10px;animation-delay:.55s}
+  .shard:nth-child(3){top:32%;left:60%;width:18px;height:18px;animation-delay:1s}
+  .shard:nth-child(4){top:50%;left:72%;width:9px;height:9px;animation-delay:.28s}
+  .shard:nth-child(5){top:66%;left:50%;width:12px;height:12px;animation-delay:1.4s}
+  .shard:nth-child(6){top:70%;left:22%;width:10px;height:10px;animation-delay:1.9s}
+  .shard:nth-child(7){top:40%;left:34%;width:7px;height:7px;animation-delay:.82s}
+
+  /* --- 人物 --- */
+  .figure{position:relative;width:290px;height:350px;display:grid;place-items:center;z-index:2}
+  .figure-halo{position:absolute;inset:6%;border-radius:50%;background:radial-gradient(circle,rgba(245,177,76,.14),transparent 62%);filter:blur(8px);animation:pulse 7s ease-in-out infinite}
+  .figure img{position:relative;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 24px 32px rgba(0,0,0,.68));animation:floaty 8s ease-in-out infinite}
+  .figure .scan{position:absolute;left:0;right:0;height:36%;z-index:3;pointer-events:none;
+    background:linear-gradient(180deg,transparent,rgba(111,211,255,.13),transparent);
+    border-top:1px solid rgba(111,211,255,.32);animation:scanMove 4.8s ease-in-out infinite;
+  }
+
+  /* ====== 国家卡牌画廊 ====== */
+  .nation-gallery{
+    max-width:1120px;margin:0 auto;
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px;
+  }
+  .nation-card{
+    position:relative;background:var(--card-bg);border:1px solid var(--card-border);
+    border-radius:8px;padding:28px 16px 22px;text-align:center;cursor:default;
+    transition:transform .4s cubic-bezier(.22,.8,.28,1),box-shadow .4s,border-color .4s;
+    transform-style:preserve-3d;perspective:800px;
+  }
+  .nation-card:hover{
+    transform:translateY(-6px);box-shadow:0 18px 40px rgba(0,0,0,.5);
+    border-color:rgba(245,177,76,.35);
+  }
+  .nation-card .nc-emblem{
+    width:62px;height:62px;object-fit:contain;margin:0 auto 14px;
+    filter:drop-shadow(0 0 10px rgba(245,177,76,.3));
+    transition:filter .4s;
+  }
+  .nation-card:hover .nc-emblem{filter:drop-shadow(0 0 18px rgba(245,177,76,.55))}
+  .nation-card .nc-name{font-size:14px;font-weight:600;letter-spacing:.14em;color:#d8d6ce}
+  .nation-card .nc-en{font-size:10px;letter-spacing:.36em;color:var(--muted);margin-top:4px;text-transform:uppercase}
+  .nation-card .nc-spark{
+    position:absolute;inset:-1px;border-radius:9px;pointer-events:none;opacity:0;
+    border:1px solid rgba(245,177,76,.4);box-shadow:0 0 20px rgba(245,177,76,.18),inset 0 0 20px rgba(245,177,76,.06);
+    transition:opacity .4s;
+  }
+  .nation-card:hover .nc-spark{opacity:1}
+
+  /* ====== 组织卡牌 ====== */
+  .org-gallery{
+    max-width:1120px;margin:60px auto 0;
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;
+  }
+  .org-card{
+    background:var(--card-bg);border:1px solid var(--card-border);border-radius:10px;
+    padding:24px;display:flex;align-items:center;gap:18px;
+    transition:border-color .35s,box-shadow .35s,transform .35s;
+  }
+  .org-card:hover{
+    border-color:rgba(111,211,255,.28);box-shadow:0 10px 30px rgba(0,0,0,.4);transform:translateY(-4px);
+  }
+  .org-card .oc-img{width:50px;height:50px;object-fit:contain;flex-shrink:0;border-radius:50%}
+  .org-card .oc-info h4{font-size:15px;letter-spacing:.08em;color:#e0dcd2}
+  .org-card .oc-info h4 .en{display:block;font-size:10px;letter-spacing:.3em;color:var(--muted);font-weight:400;margin-top:4px}
+  .org-card .oc-info p{font-size:12px;color:#9998a2;margin-top:8px;line-height:1.7}
+
+  /* ====== 关键人物 ====== */
+  .char-gallery{
+    max-width:1120px;margin:0 auto;
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:22px;
+  }
+  .char-card{
+    background:var(--card-bg);border:1px solid var(--card-border);border-radius:10px;
+    padding:28px 20px 24px;text-align:center;position:relative;overflow:hidden;
+    transition:border-color .35s,transform .35s;
+  }
+  .char-card:hover{border-color:rgba(245,177,76,.3);transform:translateY(-5px)}
+  .char-card .cc-portrait{
+    width:180px;height:180px;object-fit:contain;margin:0 auto 16px;
+    filter:drop-shadow(0 10px 20px rgba(0,0,0,.55));
+    transition:filter .4s;
+  }
+  .char-card:hover .cc-portrait{filter:drop-shadow(0 10px 20px rgba(245,177,76,.35))}
+  .char-card h4{font-size:18px;letter-spacing:.1em;color:#e8e4d6}
+  .char-card .cc-title{font-size:12px;letter-spacing:.2em;color:var(--amber);margin:4px 0 12px}
+  .char-card .cc-desc{font-size:13px;color:var(--muted);line-height:1.75}
+  .char-card .cc-line{
+    position:absolute;left:0;right:0;bottom:0;height:2px;
+    background:linear-gradient(90deg,transparent,var(--amber-dim),transparent);
+    transform:scaleX(0);transform-origin:center;transition:transform .5s cubic-bezier(.22,.8,.28,1);
+  }
+  .char-card:hover .cc-line{transform:scaleX(1)}
+
+  /* ====== 页脚 ====== */
+  footer{position:relative;z-index:2;text-align:center;padding:60px 24px 70px;border-top:1px solid var(--line);color:var(--muted);font-size:11px;letter-spacing:.18em;line-height:2.2}
+  footer .foot-logo{width:26px;height:26px;object-fit:contain;opacity:.76;margin-bottom:16px}
+  footer a{color:var(--amber);text-decoration:none}
+  footer a:hover{text-decoration:underline}
+
+  /* ====== reveal 渐显 ====== */
+  .reveal{opacity:0;transform:translateY(38px);filter:blur(8px);transition:opacity .85s cubic-bezier(.22,.8,.28,1),transform .85s cubic-bezier(.22,.8,.28,1),filter .85s ease;transition-delay:var(--d,0s)}
+  .reveal.in{opacity:1;transform:none;filter:blur(0)}
+
+  /* ====== 大分隔标题 ====== */
+  .section-divider{
+    position:relative;z-index:2;text-align:center;padding:80px 24px 50px;
+  }
+  .section-divider .d-line{
+    display:inline-block;width:60px;height:1px;background:linear-gradient(90deg,transparent,var(--amber-dim),transparent);
+  }
+  .section-divider h2{font-size:clamp(24px,4vw,38px);letter-spacing:.18em;color:#fff;margin:18px 0 14px}
+
+  /* ====== 关键帧 ====== */
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+  @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-15px)}}
+  @keyframes pulse{0%,100%{opacity:.5;transform:scale(.95)}50%{opacity:1;transform:scale(1.04)}}
+  @keyframes orbit{from{transform:rotate(0deg) translateX(136px) rotate(0deg)}to{transform:rotate(360deg) translateX(136px) rotate(-360deg)}}
+  @keyframes grow{0%{opacity:0;transform:rotate(45deg) scale(.18)}20%{opacity:1}42%{opacity:1;transform:rotate(45deg) scale(1)}72%,100%{opacity:.1;transform:rotate(45deg) scale(1.08)}}
+  @keyframes scanMove{0%,100%{top:2%}50%{top:64%}}
+  @keyframes drop{0%{top:-60%}100%{top:130%}}
+  @keyframes chIn{to{opacity:1;transform:none}}
+  @keyframes fadeIn{to{opacity:1}}
+
+  /* ====== 响应式 ====== */
+  @media(max-width:860px){
+    .lore,.lore.flip{grid-template-columns:1fr;gap:32px}
+    .lore.flip .lore-visual{order:1}.lore.flip .lore-text{order:2}
+    .lore-text{text-align:center}
+    .lore-text p{margin:0 auto}
+    .side-dots{display:none}
+    .nav-links{display:none}
+    .lore-visual{min-height:260px}
+  }
+  @media(max-width:520px){
+    .nation-gallery{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+    .char-gallery{grid-template-columns:1fr}
+    .org-gallery{grid-template-columns:1fr}
+    .hero-title{letter-spacing:.08em}
+    .chapter-header h2{font-size:26px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+  <canvas id="particles"></canvas>
+  <div class="grid-overlay"></div>
+  <div class="scanline"></div>
+  <div class="vignette"></div>
+  <div class="scroll-progress" id="progress"></div>
+
+  <nav class="side-dots" id="sideDots">
+    <a href="#hero" aria-label="首页"></a>
+    <a href="#ch-terra" aria-label="泰拉"></a>
+    <a href="#ch-originium" aria-label="源石"></a>
+    <a href="#ch-oripathy" aria-label="矿石病"></a>
+    <a href="#ch-nations" aria-label="诸国志"></a>
+    <a href="#ch-orgs" aria-label="组织"></a>
+    <a href="#ch-chars" aria-label="人物"></a>
+    <a href="#ch-rhodes" aria-label="罗德岛"></a>
+  </nav>
+
+  <header class="site-head">
+    <div class="brand-area">
+      <img class="brand" src="images/logo.png" alt="罗德岛" />
+      <span class="brand-text">Arknights</span>
+    </div>
+    <ul class="nav-links">
+      <li><a href="#ch-terra">泰拉</a></li>
+      <li><a href="#ch-originium">源石</a></li>
+      <li><a href="#ch-nations">诸国志</a></li>
+      <li><a href="#ch-orgs">组织</a></li>
+      <li><a href="#ch-chars">人物</a></li>
+    </ul>
+  </header>
+
+  <!-- ===================== Hero ===================== -->
+  <section class="hero" id="hero">
+    <div class="emblem-wrap" id="emblemWrap">
+      <div class="orbit orbit-a"><div class="orbit-dot"></div></div>
+      <div class="orbit orbit-b"></div>
+      <div class="orbit orbit-c"></div>
+      <img class="emblem" id="emblem" src="images/emblem.png" alt="罗德岛标志" />
+    </div>
+    <h1 class="hero-title" id="heroTitle">大地巡旅</h1>
+    <p class="hero-sub">Terra: A Journey</p>
+    <p class="hero-tag">这片大地，名为「泰拉」。</p>
+    <p class="hero-quote">"源石是文明的摇篮，也是灾厄的种子。我们行走其上，见证一切。"</p>
+    <div class="scroll-hint"><span></span><i>SCROLL</i></div>
+  </section>
+
+  <!-- ===================== 第壹章：泰拉世界 ===================== -->
+  <section class="chapter" id="ch-terra">
+    <div class="chapter-header reveal">
+      <span class="chapter-num">Chapter 01</span>
+      <h2>泰拉世界概览<span class="en">Terra · A World Overview</span></h2>
+      <p class="chapter-sub">天灾频仍、源石遍布——这是一颗在废墟与迁徙中延续文明的星球。</p>
+    </div>
+    <div class="lore reveal" style="--d:.1s">
+      <div class="lore-text">
+        <h3>泰拉<span class="en">Terra</span></h3>
+        <p>泰拉大地之上，<span class="kw">天灾</span>不断降下——陨石、风暴、地震、源石尘——迫使人们建造<span class="kw">移动城市</span>，不断迁徙以延续文明。大陆被分割为诸多国家与势力，而<span class="kw">源石</span>作为驱动文明的能源，既是福祉，也是诅咒。</p>
+        <p style="margin-top:16px">从天灾裂隙到移动城市，从卡西米尔的竞技场到维多利亚的蒸汽之城——这片大地，远比肉眼所见更加复杂。</p>
+      </div>
+      <div class="lore-visual">
+        <div class="glow-ring" style="--g:rgba(111,185,255,.18)"></div>
+        <div class="planet"><div class="moon"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 第贰章：源石与源石技艺 ===================== -->
+  <section class="chapter" id="ch-originium">
+    <div class="chapter-header reveal">
+      <span class="chapter-num">Chapter 02</span>
+      <h2>源石与源石技艺<span class="en">Originium &amp; Arts</span></h2>
+      <p class="chapter-sub">一种蕴含巨大能量的黑色结晶——它驱动着一切，也吞噬着一切。</p>
+    </div>
+    <div class="lore flip reveal" style="--d:.1s">
+      <div class="lore-visual">
+        <div class="glow-ring" style="--g:rgba(111,211,255,.16)"></div>
+        <div class="crystal"><img src="images/originium.png" alt="源石结晶" /></div>
+      </div>
+      <div class="lore-text">
+        <h3>源石<span class="en">Originium</span></h3>
+        <p><span class="kw">源石</span>是泰拉文明的基石。它驱动工业革命，赋予人们<span class="kw">源石技艺</span>——以法杖或自身为媒介，操控能量与元素的超凡力量。从城市动力炉到战术武器，源石无处不在。</p>
+        <p style="margin-top:16px">然而，源石并非无害。长期接触源石尘埃或碎片，将导致不可逆转的感染——<span class="kw">矿石病</span>。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 第叁章：矿石病 ===================== -->
+  <section class="chapter" id="ch-oripathy">
+    <div class="chapter-header reveal">
+      <span class="chapter-num">Chapter 03</span>
+      <h2>矿石病与感染者<span class="en">Oripathy &amp; The Infected</span></h2>
+      <p class="chapter-sub">结晶在身体里生长，生命一点点流逝——但他们从未放弃。</p>
+    </div>
+    <div class="lore reveal" style="--d:.1s">
+      <div class="lore-text">
+        <h3>矿石病<span class="en">Oripathy</span></h3>
+        <p>矿石病（Oripathy）是一种由源石结晶在生物体内增殖引发的渐进性不治之症。感染者体表出现源石结晶，身体逐渐被源石侵蚀，最终在死亡时化作新的源石。</p>
+        <p style="margin-top:16px">感染者被社会视为<span class="kw">不祥之人</span>——被驱逐、被隔离、被歧视。然而，他们中的许多人仍在为生存与尊严而战。罗德岛的使命，便是为他们寻找解药与归所。</p>
+      </div>
+      <div class="lore-visual">
+        <div class="glow-ring" style="--g:rgba(255,107,94,.15)"></div>
+        <div class="crystal spread">
+          <img src="images/originium.png" alt="矿石病结晶" />
+          <span class="shard"></span><span class="shard"></span><span class="shard"></span>
+          <span class="shard"></span><span class="shard"></span><span class="shard"></span><span class="shard"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 第肆章：诸国志 ===================== -->
+  <section class="chapter" id="ch-nations">
+    <div class="chapter-header reveal">
+      <span class="chapter-num">Chapter 04</span>
+      <h2>诸国志<span class="en">Chronicles of Nations</span></h2>
+      <p class="chapter-sub">泰拉大地并非铁板一块——诸国林立，兴衰交替，每个势力都在这片大地上刻下自己的印记。</p>
+    </div>
+    <div class="nation-gallery reveal" id="nationGrid">
+      <div class="nation-card reveal" style="--d:.05s"><div class="nc-spark"></div><img class="nc-emblem" src="https://storage.moegirl.org.cn/moegirl/commons/4/4e/Aklogo_%E4%B9%8C%E8%90%A8%E6%96%AF.png" alt="乌萨斯" /><div class="nc-name">乌萨斯</div><div class="nc-en">Ursus</div></div>
+      <div class="nation-card reveal" style="--d:.1s"><div class="nc-spark"></div><img class="nc-emblem" src="https://storage.moegirl.org.cn/moegirl/commons/6/69/Aklogo_%E7%BB%B4%E5%A4%9A%E5%88%A9%E4%BA%9A.png" alt="维多利亚" /><div class="nc-name">维多利亚</div><div class="nc-en">Victoria</div></div>
+      <div class="nation-card reveal" style="--d:.15s"><div class="nc-spark"></div><img class="nc-emblem" src="https://storage.moegirl.org.cn/moegirl/commons/2/24/Aklogo_%E7%82%8E%E5%9B%BD.png" alt="炎国" /><div class="nc-name">炎国</div><div class="nc-en">Yan</div></div>
+      <div class="nation-card reveal" style="--d:.2s"><div class="nc-spark"></div><img class="nc-emblem" src="https://storage.moegirl.org.cn/moegirl/commons/1/13/Aklogo_%E5%93%A5%E4%BC%A6%E6%AF%94%E4%BA%9A.png" alt="哥伦比亚" /><div class="nc-name">哥伦比亚</div><div class="nc-en">Columbia</div></div>
+      <div class="nation-card reveal" style="--d:.25s"><div class="nc-spark"></div><img class="nc-emblem" src="https://storage.moegirl.org.cn/moegirl/commons/d/da/Aklogo_%E5%8D%A1%E8%A5%BF%E7%B1%B3%E5%B0%94.png" alt="卡西米尔" /><div class="nc-name">卡西米尔</div><div class="nc-en">Kazimierz</div></div>
+      <div class="nation-card reveal" style="--d:.3s"><div class="nc-spark"></div><img class="nc-emblem" src="https://storage.moegirl.org.cn/moegirl/commons/a/a2/Aklogo_%E8%8E%B1%E5%A1%94%E5%B0%BC%E4%BA%9A.png" alt="莱塔尼亚" /><div class="nc-name">莱塔尼亚</div><div class="nc-en">Leithanien</div></div>
+      <div class="nation-card reveal" style="--d:.35s"><div class="nc-spark"></div><img class="nc-emblem" src="https://storage.moegirl.org.cn/moegirl/commons/e/e8/Aklogo_%E6%8B%89%E7%89%B9%E5%85%B0.png" alt="拉特兰" /><div class="nc-name">拉特兰</div><div class="nc-en">Laterano</div></div>
+      <div class="nation-card reveal" style="--d:.4s"><div class="nc-spark"></div><img class="nc-emblem" src="https://storage.moegirl.org.cn/moegirl/commons/1/13/Aklogo_%E8%B0%A2%E6%8B%89%E6%A0%BC.png" alt="谢拉格" /><div class="nc-name">谢拉格</div><div class="nc-en">Kjerag</div></div>
+      <div class="nation-card reveal" style="--d:.45s"><div class="nc-spark"></div><img class="nc-emblem" src="https://storage.moegirl.org.cn/moegirl/commons/f/f5/Aklogo_%E5%8F%99%E6%8B%89%E5%8F%A4.png" alt="叙拉古" /><div class="nc-name">叙拉古</div><div class="nc-en">Siracusa</div></div>
+      <div class="nation-card reveal" style="--d:.5s"><div class="nc-spark"></div><img class="nc-emblem" src="https://storage.moegirl.org.cn/moegirl/commons/7/75/Aklogo_%E9%BE%99%E9%97%A8.png" alt="龙门" /><div class="nc-name">龙门</div><div class="nc-en">Lungmen</div></div>
+      <div class="nation-card reveal" style="--d:.55s"><div class="nc-spark"></div><img class="nc-emblem" src="https://storage.moegirl.org.cn/moegirl/commons/2/27/Aklogo_%E8%90%A8%E5%B0%94%E8%B4%A1.png" alt="萨尔贡" /><div class="nc-name">萨尔贡</div><div class="nc-en">Sargon</div></div>
+      <div class="nation-card reveal" style="--d:.6s"><div class="nc-spark"></div><img class="nc-emblem" src="https://storage.moegirl.org.cn/moegirl/commons/a/a4/Aklogo_%E7%B1%B3%E8%AF%BA%E6%96%AF.png" alt="米诺斯" /><div class="nc-name">米诺斯</div><div class="nc-en">Minos</div></div>
+      <div class="nation-card reveal" style="--d:.65s"><div class="nc-spark"></div><img class="nc-emblem" src="https://storage.moegirl.org.cn/moegirl/commons/f/f9/Aklogo_%E7%8E%BB%E5%88%A9%E7%93%A6%E5%B0%94.png" alt="玻利瓦尔" /><div class="nc-name">玻利瓦尔</div><div class="nc-en">Bolívar</div></div>
+      <div class="nation-card reveal" style="--d:.7s"><div class="nc-spark"></div><img class="nc-emblem" src="https://storage.moegirl.org.cn/moegirl/commons/4/40/Aklogo_%E9%9B%B7%E5%A7%86%E5%BF%85%E6%8B%93.png" alt="雷姆必拓" /><div class="nc-name">雷姆必拓</div><div class="nc-en">Rim Billiton</div></div>
+    </div>
+  </section>
+
+  <!-- ===================== 第伍章：组织与势力 ===================== -->
+  <section class="chapter" id="ch-orgs">
+    <div class="chapter-header reveal">
+      <span class="chapter-num">Chapter 05</span>
+      <h2>组织与势力<span class="en">Organizations &amp; Factions</span></h2>
+      <p class="chapter-sub">从医药公司到物流企业，从军事组织到科研机构——每个组织都有自己的理念与行动。</p>
+    </div>
+    <div class="org-gallery reveal" style="--d:.1s">
+      <div class="org-card reveal" style="--d:.1s">
+        <img class="oc-img" src="images/emblem.png" alt="罗德岛" />
+        <div class="oc-info"><h4>罗德岛<span class="en">Rhodes Island</span></h4><p>制药与医疗公司，为感染者提供庇护并寻找矿石病解药。</p></div>
+      </div>
+      <div class="org-card reveal" style="--d:.15s">
+        <img class="oc-img" src="https://storage.moegirl.org.cn/moegirl/commons/f/fd/Aklogo_%E8%8E%B1%E8%8C%B5%E7%94%9F%E5%91%BD.png" alt="莱茵生命" />
+        <div class="oc-info"><h4>莱茵生命<span class="en">Rhine Lab</span></h4><p>哥伦比亚的顶尖科研机构，涉及源石与生物科技前沿。</p></div>
+      </div>
+      <div class="org-card reveal" style="--d:.2s">
+        <img class="oc-img" src="https://storage.moegirl.org.cn/moegirl/commons/3/3a/Aklogo_%E4%BC%81%E9%B9%85%E7%89%A9%E6%B5%81.png" alt="企鹅物流" />
+        <div class="oc-info"><h4>企鹅物流<span class="en">Penguin Logistics</span></h4><p>龙门最大的物流企业，业务涵盖快递、情报与灰色地带。</p></div>
+      </div>
+      <div class="org-card reveal" style="--d:.25s">
+        <img class="oc-img" src="https://storage.moegirl.org.cn/moegirl/commons/7/7f/Aklogo_%E6%B7%B1%E6%B5%B7%E7%8C%8E%E4%BA%BA.png" alt="深海猎人" />
+        <div class="oc-info"><h4>深海猎人<span class="en">Abyssal Hunters</span></h4><p>对抗深海势力的特殊战斗小组，源于阿戈尔的秘密计划。</p></div>
+      </div>
+      <div class="org-card reveal" style="--d:.3s">
+        <img class="oc-img" src="https://storage.moegirl.org.cn/moegirl/commons/d/d6/Aklogo_%E9%BB%91%E9%92%A2%E5%9B%BD%E9%99%85.png" alt="黑钢国际" />
+        <div class="oc-info"><h4>黑钢国际<span class="en">Blacksteel</span></h4><p>全球顶尖的私人军事安保公司，承接世界各国委托。</p></div>
+      </div>
+      <div class="org-card reveal" style="--d:.35s">
+        <img class="oc-img" src="https://storage.moegirl.org.cn/moegirl/commons/3/37/Aklogo_%E5%96%80%E5%85%B0%E8%B4%B8%E6%98%93.png" alt="喀兰贸易" />
+        <div class="oc-info"><h4>喀兰贸易<span class="en">Karlan Trade</span></h4><p>谢拉格的贸易公司，由银灰家族掌控，兼具政治与商业野心。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 第陆章：关键人物 ===================== -->
+  <section class="chapter" id="ch-chars">
+    <div class="chapter-header reveal">
+      <span class="chapter-num">Chapter 06</span>
+      <h2>关键人物<span class="en">Key Figures</span></h2>
+      <p class="chapter-sub">他们是这片大地的见证者、守护者、变革者——他们的抉择塑造了泰拉的明天。</p>
+    </div>
+    <div class="char-gallery reveal" style="--d:.1s">
+      <div class="char-card reveal" style="--d:.05s">
+        <img class="cc-portrait" src="images/amiya.png" alt="阿米娅" />
+        <h4>阿米娅</h4>
+        <div class="cc-title">罗德岛公开领导人</div>
+        <p class="cc-desc">年轻的卡特斯少女，肩负罗德岛与感染者的未来。她手中的力量，远超外表的稚嫩。</p>
+        <div class="cc-line"></div>
+      </div>
+      <div class="char-card reveal" style="--d:.15s">
+        <img class="cc-portrait" src="images/avatar-kaltsit.png" alt="凯尔希" />
+        <h4>凯尔希</h4>
+        <div class="cc-title">罗德岛医疗部主管</div>
+        <p class="cc-desc">医学权威、战术指挥官、谜团本身。她的过去比任何档案都漫长，她的行动从不言说。</p>
+        <div class="cc-line"></div>
+      </div>
+      <div class="char-card reveal" style="--d:.25s">
+        <img class="cc-portrait" src="images/avatar-amiya.png" alt="博士" />
+        <h4>博士</h4>
+        <div class="cc-title">罗德岛战术指挥官</div>
+        <p class="cc-desc">从石棺中苏醒，记忆模糊不清，却拥有无可匹敌的战术天赋。泰拉的命运系于你的抉择。</p>
+        <div class="cc-line"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 第柒章：罗德岛号 ===================== -->
+  <section class="chapter" id="ch-rhodes">
+    <div class="chapter-header reveal">
+      <span class="chapter-num">Chapter 07</span>
+      <h2>罗德岛号<span class="en">Rhodes Island · The Ark</span></h2>
+      <p class="chapter-sub">一艘航行于大地的方舟——罗德岛不仅是一艘舰船，更是一个理想。</p>
+    </div>
+    <div class="lore flip reveal" style="--d:.1s">
+      <div class="lore-visual">
+        <div class="glow-ring" style="--g:rgba(245,177,76,.15)"></div>
+        <div class="figure"><div class="figure-halo"></div><div class="scan"></div><img src="images/amiya.png" alt="阿米娅与罗德岛" /></div>
+      </div>
+      <div class="lore-text">
+        <h3>罗德岛<span class="en">Rhodes Island</span></h3>
+        <p>罗德岛（Rhodes Island）是一艘巨大的<span class="kw">陆行舰</span>，同时也是制药公司与医疗组织的总部。它以治疗矿石病为宗旨，在世界范围内收容感染者，并集结了众多<span class="kw">干员</span>——他们来自不同国家，拥有不同立场，却共同为泰拉的明天而战。</p>
+        <p style="margin-top:16px">从切尔诺伯格的营救行动到维多利亚的王座之争，罗德岛的名字正被越来越多的人知晓。而这条路，仍然漫长。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 页脚 ===================== -->
+  <footer>
+    <img class="foot-logo" src="images/emblem.png" alt="罗德岛" /><br />
+    明日方舟 世界观 · 大地巡旅<br />
+    Arknights &copy; 上海鹰角网络科技有限公司<br />
+    素材版权归鹰角网络所有 · 图片来自 <a href="https://prts.wiki" target="_blank" rel="noopener">PRTS Wiki</a> 与 <a href="https://commons.moegirl.org.cn" target="_blank" rel="noopener">萌娘共享</a><br />
+    仅供学习参考 · 请支持正版
+  </footer>
+
+  <!-- ===================== 脚本 ===================== -->
+<script>
+(function(){
+  "use strict";
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---- 标题逐字动画 ---- */
+  var titleEl = document.getElementById("heroTitle");
+  var txt = titleEl.textContent;
+  titleEl.textContent = "";
+  Array.prototype.forEach.call(txt, function(c,i){
+    var s = document.createElement("span");
+    s.className = "ch";
+    s.textContent = c;
+    s.style.animationDelay = (0.12 + i * 0.1) + "s";
+    titleEl.appendChild(s);
+  });
+
+  /* ---- Canvas 粒子引擎 ---- */
+  var canvas = document.getElementById("particles");
+  var ctx = canvas.getContext("2d");
+  var W=0,H=0,DPR=1;
+
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio||1,2);
+    W=canvas.width=Math.floor(window.innerWidth*DPR);
+    H=canvas.height=Math.floor(window.innerHeight*DPR);
+    canvas.style.width=window.innerWidth+"px";
+    canvas.style.height=window.innerHeight+"px";
+  }
+  resize();window.addEventListener("resize",resize);
+
+  function rand(a,b){return a+Math.random()*(b-a);}
+
+  // 星光
+  var stars=[];
+  for(var i=0;i<100;i++){
+    stars.push({x:Math.random(),y:Math.random(),r:rand(0.3,1.5),ph:rand(0,Math.PI*2),sp:rand(0.3,1.8)});
+  }
+  // 源石尘
+  var dusts=[];
+  var dustColors=["111,211,255","245,177,76","180,220,255","255,107,94"];
+  for(i=0;i<32;i++){
+    dusts.push({x:Math.random(),y:Math.random(),s:rand(2,8),vy:rand(0.06,0.35),vx:rand(-0.07,0.07),rot:rand(0,Math.PI),vr:rand(-0.01,0.01),c:dustColors[i%4],ph:rand(0,Math.PI*2)});
+  }
+
+  function diamond(cx,cy,s,color,alpha,glow){
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(s);ctx.globalAlpha=alpha;ctx.fillStyle=color;
+    if(glow){ctx.shadowBlur=s*3;ctx.shadowColor=color;}
+    ctx.beginPath();ctx.moveTo(0,-s);ctx.lineTo(s,0);ctx.lineTo(0,s);ctx.lineTo(-s,0);ctx.closePath();ctx.fill();ctx.restore();
+  }
+
+  var t=0;
+  function frame(){
+    t+=0.016;
+    ctx.clearRect(0,0,W,H);
+    // 星光
+    for(i=0;i<stars.length;i++){
+      var st=stars[i];
+      var alpha=0.2+0.6*(0.5+0.5*Math.sin(t*st.sp+st.ph));
+      ctx.globalAlpha=alpha;ctx.fillStyle="#cfe2ff";
+      ctx.beginPath();ctx.arc(st.x*W,st.y*H,st.r*DPR,0,Math.PI*2);ctx.fill();
+    }
+    // 尘粒
+    for(i=0;i<dusts.length;i++){
+      var d=dusts[i];
+      d.y-=d.vy*0.002;d.x+=d.vx*0.002;d.rot+=d.vr;
+      if(d.y<-0.05){d.y=1.05;d.x=Math.random();}
+      if(d.x<-0.05)d.x=1.05;else if(d.x>1.05)d.x=-0.05;
+      var a=0.1+0.4*(0.5+0.5*Math.sin(t*1.5+d.ph));
+      diamond(d.x*W,d.y*H,d.s*DPR,"rgba("+d.c+","+a.toFixed(3)+")",1,true);
+    }
+    ctx.globalAlpha=1;
+    requestAnimationFrame(frame);
+  }
+  if(!reduced)requestAnimationFrame(frame);
+
+  /* ---- Reveal 渐显观察 ---- */
+  var reveals=document.querySelectorAll(".reveal");
+  if("IntersectionObserver" in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target);}});
+    },{threshold:0.16});
+    reveals.forEach(function(el){io.observe(el);});
+  }else{reveals.forEach(function(el){el.classList.add("in");});}
+
+  /* ---- 滚动进度 + Hero 视差 + 导航小点 ---- */
+  var progress=document.getElementById("progress");
+  var hero=document.getElementById("hero");
+  var emblemWrap=document.getElementById("emblemWrap");
+  var dots=document.querySelectorAll("#sideDots a");
+  var dotAnchors=[];
+  dots.forEach(function(d){ var h=d.getAttribute("href").replace("#",""); if(h)dotAnchors.push(document.getElementById(h)); });
+
+  function onScroll(){
+    var h=document.documentElement;
+    var max=h.scrollHeight-h.clientHeight;
+    var y=h.scrollTop||document.body.scrollTop;
+    progress.style.width=(max>0?(y/max)*100:0)+"%";
+
+    if(!reduced&&y<h.clientHeight){
+      hero.style.transform="translateY("+(y*0.3)+"px)";
+      emblemWrap.style.transform="translateY("+(y*0.14)+"px)";
+      hero.style.opacity=String(Math.max(0,1-y/(h.clientHeight*0.75)));
+    }
+
+    // 活跃导航点
+    var active=-1;
+    for(var j=dotAnchors.length-1;j>=0;j--){
+      if(dotAnchors[j]&&dotAnchors[j].getBoundingClientRect().top<=window.innerHeight*0.45){active=j;break;}
+    }
+    dots.forEach(function(d,i){d.classList.toggle("active",i===active);});
+  }
+  window.addEventListener("scroll",onScroll,{passive:true});onScroll();
+
+  /* ---- 徽章鼠标倾斜 ---- */
+  if(!reduced){
+    var emblem=document.getElementById("emblem");var wrap=emblemWrap;
+    wrap.addEventListener("mousemove",function(e){
+      var r=wrap.getBoundingClientRect();
+      var px=(e.clientX-r.left)/r.width-0.5;
+      var py=(e.clientY-r.top)/r.height-0.5;
+      emblem.style.transform="rotateY("+(px*18)+"deg) rotateX("+(-py*18)+"deg)";
+    });
+    wrap.addEventListener("mouseleave",function(){emblem.style.transform="";});
+
+    /* ---- 国家卡牌3D倾斜 ---- */
+    var cards=document.querySelectorAll(".nation-card");
+    cards.forEach(function(card){
+      card.addEventListener("mousemove",function(e){
+        var re=card.getBoundingClientRect();
+        var px=(e.clientX-re.left)/re.width-0.5;
+        var py=(e.clientY-re.top)/re.height-0.5;
+        card.style.transform="translateY(-6px) rotateY("+(px*8)+"deg) rotateX("+(-py*6)+"deg)";
+      });
+      card.addEventListener("mouseleave",function(){card.style.transform="";});
+    });
+  }
+})();
+</script>
+</body>
+</html>
