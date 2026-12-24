@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Background</title>
+    <style>
+        body {
+            background-color:aqua;
+        }
+        div{
+            background-image: url('./astero-20200619a.jpg');
+            background-repeat: no-repeat;
+            /* 平铺方式 */
+            height: 300px;
+            width: 300px;
+            color: white;
+            background-position: top;
+            background-size: cover;
+        }
+        .shape{
+            width: 300px;
+            height: 300px;
+            border:2px solid white;
+            /* 边框 */
+            border-radius: 50px;
+            /* 半径 */
+            /* border-top-left-radius:10px;
+            border-top-right-radius:20px;
+            border-bottom-right-radius:30px;
+            border-bottom-left-radius:40px; */
+        }
+    </style>
+</head>
+<body>
+    <div>
+        背景颜色
+    </div>
+    <div class="shape">
+        方框形状
+    </div>
+</body>
+</html>
